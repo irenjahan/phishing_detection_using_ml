@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing URL Detector</title>
+
+    <!-- Bootstrap 5 & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-navy: #0f172a;
+            --accent-blue: #2563eb;
+            --bg-light: #f8fafc;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-light);
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        /* Unified Top Navigation */
+        .navbar-custom {
+            background-color: var(--primary-navy) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 0;
+        }
+
+        .navbar-brand {
+            font-size: 1.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-link-custom {
+            color: rgba(255, 255, 255, 0.7) !important;
+            font-weight: 500;
+            padding: 8px 16px !important;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link-custom:hover,
+        .nav-link-custom.active {
+            color: #ffffff !important;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Hero Banner */
+        .hero-section {
+            background: linear-gradient(135deg, var(--primary-navy) 0%, #1e3a8a 100%);
+            color: white;
+            padding: 40px 20px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+        }
+
+        /* Cards & Inputs */
+        .card-custom {
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            background: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .form-control-lg {
+            border-radius: 12px;
+            padding: 14px 20px;
+            border: 2px solid #e2e8f0;
+            font-size: 1rem;
+        }
+
+        .form-control-lg:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn-analyze {
+            background-color: var(--accent-blue);
+            color: white;
+            border-radius: 12px;
+            padding: 14px 24px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .btn-analyze:hover {
+            background-color: #1d4ed8;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        /* Verdict Badges */
+        .verdict-badge {
+            font-size: 1.05rem;
+            font-weight: 700;
+            padding: 10px 22px;
+            border-radius: 50px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge-legitimate {
+            background-color: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .badge-phishing {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        /* Progress Bars */
+        .progress {
+            height: 12px;
+            border-radius: 10px;
+            background-color: #f1f5f9;
+        }
+
+        .progress-bar-legitimate { background-color: #22c55e; }
+        .progress-bar-phishing { background-color: #ef4444; }
+
+        /* SHAP Table Styling */
+        .shap-table {
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        .shap-table th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 14px 16px;
+        }
+
+        .shap-table td {
+            padding: 14px 16px;
+            vertical-align: middle;
+            font-size: 0.95rem;
+        }
+
+        .feature-badge {
+            background-color: #f1f5f9;
+            color: #334155;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.875rem;
+        }
+
+        /* Explanations List */
+        .explanation-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .explanation-list li {
+            position: relative;
+            padding: 12px 16px 12px 40px;
+            margin-bottom: 8px;
+            background-color: #f8fafc;
+            border-radius: 10px;
+            border-left: 4px solid var(--accent-blue);
+            font-size: 0.95rem;
+        }
+
+        .explanation-list li::before {
+            content: "\F26A";
+            font-family: "bootstrap-icons";
+            position: absolute;
+            left: 14px;
+            top: 12px;
+            color: var(--accent-blue);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom mb-4">
+        <div class="container" style="max-width: 850px;">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url_for('home') }}">
+                <i class="bi bi-shield-lock me-2 text-primary"></i>Phishing Detector
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto gap-1">
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-custom {{ 'active' if request.endpoint == 'home' }}" href="{{ url_for('home') }}">
+                            <i class="bi bi-search me-1"></i> Detect URL
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-custom {{ 'active' if request.endpoint == 'performance' }}" href="{{ url_for('performance') }}">
+                            <i class="bi bi-bar-chart-line me-1"></i> Model Performance
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <div class="container mb-5" style="max-width: 850px;">
+
+        <!-- Header Banner -->
+        <div class="hero-section text-center">
+            <h1 class="fw-bold mb-2"><i class="bi bi-shield-check me-2"></i>Phishing URL Detector</h1>
+            <p class="opacity-75 mb-0">Real-time URL security analysis powered by machine learning & SHAP explainability.</p>
+        </div>
+
+        <!-- Input Form Card -->
+        <div class="card-custom p-4 mb-4">
+            <form action="/" method="POST">
+                <div class="row g-2">
+                    <div class="col-md-9">
+                        <input type="text" class="form-control form-control-lg" name="url" placeholder="Enter URL to analyze (e.g., https://example.com)" required value="{{ result.url if result else '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-analyze w-100 h-100">
+                            <i class="bi bi-cpu me-1"></i> Analyze URL
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Analysis Results -->
+        {% if result %}
+        <div class="card-custom p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold m-0 text-slate-800 d-flex align-items-center">
+                    <i class="bi bi-bar-chart-line me-2 text-primary"></i> URL Analysis Result
+                </h4>
+                <span class="text-muted small">Target: <strong class="text-dark">{{ result.url }}</strong></span>
+            </div>
+
+            <!-- Verdict Header Row -->
+            <div class="row align-items-center p-3 rounded-4 bg-light mb-4 mx-0">
+                <div class="col-sm-6 mb-3 mb-sm-0">
+                    <span class="text-muted d-block small mb-1">Model Prediction</span>
+                    {% if result.prediction == "Legitimate" %}
+                    <span class="verdict-badge badge-legitimate">
+                        <i class="bi bi-check-circle-fill"></i> Likely Legitimate
+                    </span>
+                    {% else %}
+                    <span class="verdict-badge badge-phishing">
+                        <i class="bi bi-exclamation-triangle-fill"></i> Potential Phishing URL
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="col-sm-6 text-sm-end">
+                    <span class="text-muted d-block small mb-1">Prediction Score</span>
+                    <h2 class="fw-bold mb-0 text-dark">{{ result.confidence }}%</h2>
+                </div>
+            </div>
+
+            <!-- Probability Breakdown Bars -->
+            <h6 class="fw-bold text-uppercase text-muted small mb-3">Classification Scores</h6>
+
+            <!-- Legitimate Bar -->
+            <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="fw-semibold text-success small"><i class="bi bi-shield-check me-1"></i>Legitimate</span>
+                    <span class="fw-bold small">{{ result.legitimate_probability }}%</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar progress-bar-legitimate" role="progressbar" style="width: {{ result.legitimate_probability }}%;"></div>
+                </div>
+            </div>
+
+            <!-- Phishing Bar -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="fw-semibold text-danger small"><i class="bi bi-shield-x me-1"></i>Phishing</span>
+                    <span class="fw-bold small">{{ result.phishing_probability }}%</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar progress-bar-phishing" role="progressbar" style="width: {{ result.phishing_probability }}%;"></div>
+                </div>
+            </div>
+
+            <!-- Human Readable Reasons -->
+            {% if result.explanation %}
+            <hr class="my-4 text-muted opacity-25">
+            <h6 class="fw-bold text-uppercase text-muted small mb-3">
+                <i class="bi bi-info-circle me-1"></i> Why was this URL classified this way?
+            </h6>
+            <ul class="explanation-list">
+                {% for reason in result.explanation %}
+                <li>{{ reason }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
+            <!-- Technical SHAP Explanation -->
+            {% if result.top_features %}
+            <div class="mt-4">
+                <button class="btn btn-sm btn-outline-secondary w-100 mb-3 d-flex align-items-center justify-content-center gap-2"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#technicalDetails"
+                        aria-expanded="false">
+                    <i class="bi bi-code-slash"></i> View Technical Explanation (SHAP)
+                </button>
+
+                <div class="collapse" id="technicalDetails">
+                    <div class="card card-body bg-light border-0 shadow-sm rounded-3">
+                        <h6 class="fw-bold text-uppercase text-muted small mb-3">Top 5 Features Influencing the Prediction</h6>
+                        <div class="table-responsive">
+                            <table class="table shap-table align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>URL Feature</th>
+                                        <th>Value</th>
+                                        <th class="text-end">Model Contribution</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in result.top_features %}
+                                    <tr>
+                                        <td><span class="feature-badge">{{ item.feature_name }}</span></td>
+                                        <td class="fw-medium">{{ item.feature_value }}</td>
+                                        <td class="text-end fw-bold {{ 'text-danger' if item.shap_value < 0 else 'text-success' }}">
+                                            {% if item.shap_value > 0 %}
+                                                <i class="bi bi-arrow-up-short"></i>+{{ item.shap_value | round(4) }}
+                                            {% else %}
+                                                <i class="bi bi-arrow-down-short"></i>{{ item.shap_value | round(4) }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %} <!-- Properly closed result block -->
+
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
